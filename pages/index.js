@@ -365,6 +365,7 @@ export default function Index(props) {
                     setDnone('');
                     setIsDutjStrt(res.isDutjStrt);
                     setIsEntApv(res.isEntApv);
+                    cmm.util.setLs(cmm.Cont.ENT_APV_YN, res.isEntApv === false ? 'N' : 'Y');
                     setEntRefuRsn(res.shprEntRefuRsn);
 
                     // 공지 팝업 (입점 승인 쇼퍼, 기기당 1회)
@@ -766,7 +767,7 @@ export default function Index(props) {
                     }
                 </>
             }
-            <BottomMenu idx={0}/>
+            <BottomMenu idx={0} isEntApv={isEntApv}/>
             {/*{(!!loginInfo && !isDutjStrt && isEntApv) &&*/}
             {/*    <div className={styles.dutjStrtDiv}>*/}
             {/*        <Image alt={'로고'} src={'/assets/images/logoWhite.svg'} width={80} height={17}/>*/}

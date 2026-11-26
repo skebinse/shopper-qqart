@@ -1,5 +1,5 @@
 import {getConnectPool, result} from "../db";
-import {getCookie} from "cookies-next";
+import {deleteCookie, getCookie} from "cookies-next";
 
 export default async function handler(req, res) {
 
@@ -19,10 +19,18 @@ export default async function handler(req, res) {
                      , SHPR_SCSS_YMD = NOW()
                      , MDFC_DT = NOW()
                      , MDFC_ID = ?
+                     , SHPR_APP_PUSH_TKN = NULL
+                     , SHPR_FCM_PUSH_TKN = NULL
+                     , SHPR_WEB_PUSH_TKN = NULL
+                     , SHPR_DPLC_LOGIN_TKN = NULL
                  WHERE SHPR_ID = ?
                    AND SHPR_SCSS_YN = 'N'
             `;
             const [rows] = await conn.query(query, [shprId, shprId]);
+
+            // 로그아웃 처리 (남은 쿠키로 API 호출 방지)
+            deleteCookie('enc_sh', {req, res});
+            deleteCookie('tkn_sh', {req, res});
 
             res.status(200).json(result(rows[0]));
         } catch (e) {

@@ -1,5 +1,6 @@
 import {getConnectPool, result} from "../../db";
 import {getCookie} from "cookies-next";
+import {checkShprApv} from "../../../../util/shprStatUtil";
 
 export default async function handler(req, res) {
 
@@ -14,6 +15,15 @@ export default async function handler(req, res) {
 
             const [shprIdRow] = await conn.query(query, [encShprId, process.env.ENC_KEY]);
             const shprId = shprIdRow[0].SHPR_ID;
+
+            // 승인된 쇼퍼만 (보류·거절·탈퇴·활동정지 차단)
+            const stat = await checkShprApv(conn, shprId);
+
+            if(!!stat) {
+
+                res.status(200).json(result(null, stat.code, stat.msg));
+                return;
+            }
 
             query = 'UPDATE T_BBAD_MAG SET BBAD_INQCN = BBAD_INQCN + 1 WHERE BBAD_ID = ?';
 

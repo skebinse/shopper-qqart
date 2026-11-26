@@ -3,10 +3,11 @@ import Image from "next/image";
 import cmm from "../js/common";
 import {useEffect, useState} from "react";
 
-export default function BottomMenu({idx}) {
+export default function BottomMenu({idx, isEntApv}) {
 
     const [display, setDisplay] = useState('list-item');
     const [isETPS, setIsETPS] = useState(false);
+    const [isAnncHide, setIsAnncHide] = useState(false);
 
     useEffect(() => {
 
@@ -17,6 +18,18 @@ export default function BottomMenu({idx}) {
             setIsETPS(true);
         }
     }, []);
+
+    useEffect(() => {
+
+        // 가입 보류·거절 쇼퍼는 공지 메뉴 숨김 (홈에서 받은 승인 여부 우선, 없으면 저장값)
+        if(typeof isEntApv === 'boolean') {
+
+            setIsAnncHide(!isEntApv);
+        } else {
+
+            setIsAnncHide(cmm.util.getLs(cmm.Cont.ENT_APV_YN) === 'N');
+        }
+    }, [isEntApv]);
 
     return (
         <div className={'bottonMenu'}>
@@ -48,7 +61,7 @@ export default function BottomMenu({idx}) {
                         </Link>
                     </li>
                 }
-                <li className={idx === 2 ? 'on' : ''} style={{display: display}}>
+                <li className={idx === 2 ? 'on' : ''} style={{display: isAnncHide ? 'none' : display}}>
                     <Link href={'/mag/annc'}>
                     <Image alt={'공지 아이콘'} src={`/assets/images/btn/btnMenuAnnc${idx === 2 ? 'On' : ''}.svg`} width={24} height={24} />
                         <span>공지</span>

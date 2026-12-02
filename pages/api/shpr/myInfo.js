@@ -77,9 +77,11 @@ async function getMyInfo(conn, req, res) {
         const [rows] = await conn.query(query, [shprId]);
 
         // 계좌번호는 앱에서 복호화(이행 기간 평문 허용)한 뒤 뒤 4자리만 보이게 마스킹. 복호화 실패면 빈 값
+        // 상세 주소도 'v1:' 이면 복호화, 평문이면 그대로 (3-3)
         if(!!rows[0]) {
 
             rows[0].SHPR_BANK_ACNO = maskAcno(await readPrvc(rows[0].SHPR_BANK_ACNO, shprId));
+            rows[0].SHPR_DTPT_ADDR = await readPrvc(rows[0].SHPR_DTPT_ADDR, shprId);
         }
 
         res.status(200).json(result(rows[0]));

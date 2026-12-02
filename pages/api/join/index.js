@@ -3,7 +3,7 @@ import {getCookie, setCookie} from "cookies-next";
 import {getKakaoUserId} from "../../../util/kakaoUtil";
 import {getAuthShprId} from "../../../util/authUtil";
 import {clearJoinSession, getJoinSession} from "../../../util/joinSession";
-import {encryptPrvc} from "../../../util/prvcCryptoUtil";
+import {encryptPrvc, hmacPhone} from "../../../util/prvcCryptoUtil";
 
 /**
  * 빈 값 여부 (form-urlencoded 로 넘어온 'undefined' / 'null' 문자열 포함)
@@ -116,18 +116,20 @@ export default async function handler(req, res) {
 
                 param.name = session.name;
                 param.iden = session.iden;
-                param.cphoneNo = session.cphoneNo;
                 param.bankNm = session.bankNm;
 
-                // 계좌번호는 암호화해 저장한다. 키를 못 얻으면 평문으로 저장하지 않고 가입을 거부
-                // (spInsShprJoin 은 신규 가입 INSERT 때만 계좌를 쓴다. 정보 수정(isLogin Y)은 계좌를 바꾸지 않음)
+                // 계좌번호·휴대폰 번호는 암호화(v1)해 저장하고, 휴대폰은 검색용 HMAC(h1)도 같이 저장한다.
+                // 키를 못 얻으면 평문으로 저장하지 않고 가입을 거부
+                // (spInsShprJoinV2 는 신규 가입 INSERT 때만 계좌·휴대폰을 쓴다. 정보 수정(isLogin Y)은 바꾸지 않음)
                 try {
 
                     param.bankNum = await encryptPrvc(session.bankNum);
+                    param.cphoneNo = await encryptPrvc(session.cphoneNo);
+                    param.cphoneNoHmac = await hmacPhone(session.cphoneNo);
                 } catch (e) {
 
                     console.log(new Intl.DateTimeFormat( 'ko', { dateStyle: 'medium', timeStyle: 'medium'  } ).format(new Date()));
-                    console.log('계좌번호 암호화 실패 (가입)', e?.message);
+                    console.log('개인정보 암호화 실패 (가입)', e?.message);
                     res.status(200).json(result('', '9999', '가입 정보를 저장하지 못했습니다.\n잠시 후 다시 시도해 주세요.'));
                     return;
                 }
@@ -147,16 +149,24 @@ export default async function handler(req, res) {
                 param.userCrctno = kakaoUserId;
             }
 
-            const [rows, fields] = await conn.query('call spInsShprJoin(?, ?, ?, ?, ?, ?, ' +
+            // 정보 수정(isLogin Y)은 SP 가 휴대폰을 쓰지 않으므로 클라이언트 값을 넘기지 않는다 (평문 전달 방지)
+            if(param.isLogin !== 'N') {
+
+                param.cphoneNo = null;
+                param.cphoneNoHmac = null;
+            }
+
+            const [rows, fields] = await conn.query('call spInsShprJoinV2(?, ?, ?, ?, ?, ?, ' +
                                                                     '?, ?, ?, ?, ?, ?, ' +
                                                                     '?, ?, ?, ?, ?, ?, ' +
                                                                     '?, ?, ?, ?, ?, ?,' +
-                                                                    '?, ?, ?, ?, ?, ?, ?, ?)', [
+                                                                    '?, ?, ?, ?, ?, ?, ?, ?, ?)', [
                 param.userCrctno, param.userEmal, param.userNcnm, param.userPrfl, param.userTnalPrfl, param.userSnsType,
                 param.userStdoCd, param.userZipc, param.userAddr, '', param.cphoneNo, param.userAddrLat,
                 param.userAddrLot, '', '', param.atchFileUuid, param.shprSfitdText, process.env.ENC_KEY,
                 param.userId, param.userPw, (param.appToken === 'null' ? '' : param.appToken), param.shprDelyPosDtc, param.mktnAgrYn, param.isLogin,
-                param.name, param.bankNm, param.bankNum, param.shprDrvLicAtchFileUuid, param.shprVhclKd, param.shprVhclNm, param.shprVhclNo, param.iden
+                param.name, param.bankNm, param.bankNum, param.shprDrvLicAtchFileUuid, param.shprVhclKd, param.shprVhclNm, param.shprVhclNo, param.iden,
+                param.cphoneNoHmac
             ]);
 
             const item = rows?.[0]?.[0];

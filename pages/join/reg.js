@@ -164,7 +164,7 @@ export default function Reg() {
 
                                     call(param);
                                 });
-                            });
+                            }, {prvt: true});
                         }
                     }
                 });

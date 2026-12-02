@@ -1,23 +1,25 @@
 import {useS3Upload} from "next-s3-upload";
 import cmm from "../js/common";
-import useCommon from "./useCommon";
 
 export default function useShopS3Upload() {
 
+    // 공개 이미지(프로필·배치 사진 등) / 비공개 파일(운전면허 사진, 비공개 버킷)
     const {uploadToS3} = useS3Upload();
+    const {uploadToS3: uploadToS3Prvt} = useS3Upload({endpoint: '/api/s3-upload-prvt'});
 
     /**
      * 파일 업로드
      * @param files
      * @param callback
+     * @param options {prvt: true} 면 비공개 버킷으로 올린다
      */
-    return (async (files, callback) => {
+    return (async (files, callback, options = {}) => {
 
         cmm.loading(true);
         const uploadList = [];
         const func = async (file) => {
 
-            const upload = await uploadToS3(file);
+            const upload = await (options.prvt ? uploadToS3Prvt : uploadToS3)(file);
             const pathIdx = upload.key.match(/\/[0-9]{2}\//).index;
 
             upload.atchFileActlNm = file.name;
@@ -29,15 +31,24 @@ export default function useShopS3Upload() {
             uploadList.push(upload);
         }
 
-        if(Array.isArray(files)) {
+        try {
 
-            for await (const file of files) {
+            if(Array.isArray(files)) {
 
-                await func(file);
+                for await (const file of files) {
+
+                    await func(file);
+                }
+            } else {
+
+                await func(files);
             }
-        } else {
+        } catch (e) {
 
-            await func(files);
+            // 업로드 권한 없음(가입 세션·로그인 만료) 또는 S3 오류
+            cmm.loading(false);
+            cmm.alert('파일을 올리지 못했습니다.\n다시 시도해 주세요.');
+            return;
         }
 
         cmm.ajax({

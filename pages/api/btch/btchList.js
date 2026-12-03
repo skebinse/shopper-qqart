@@ -2,6 +2,7 @@ import {getConnectPool, result} from "../db";
 import cmm from "../../../js/common";
 import {getCookie} from "cookies-next";
 import {hasProxyCookie} from "../../../util/proxyUtil";
+import {concatAddr, readPrvc} from "../../../util/prvcCryptoUtil";
 
 export default async function handler(req, res) {
 
@@ -90,7 +91,8 @@ export default async function handler(req, res) {
                  , AA.SHOP_NM
                  , AA.PROD_CNT
                  , AA.SHOP_FULL_ADDR
-                 , AA.ODER_DELY_FULL_ADDR
+                 , AA.ODER_DELY_ADDR AS TMP_ODER_DELY_ADDR
+                 , AA.ODER_DELY_DTPT_ADDR AS TMP_ODER_DELY_DTPT_ADDR
                  , AA.ODER_USER_ID
                  , AA.ODER_KD
                  , AA.ODER_DRC_LDTN_YN
@@ -142,7 +144,7 @@ export default async function handler(req, res) {
                      , BB.SHOP_RRSN_ATCH_FILE_UUID
                      , AA.ODER_DELY_ADDR
                      , CONCAT(BB.SHOP_ADDR, ' ' , BB.SHOP_DTPT_ADDR) AS SHOP_FULL_ADDR
-                     , CONCAT(AA.ODER_DELY_ADDR, ' ' , AA.ODER_DELY_DTPT_ADDR) AS ODER_DELY_FULL_ADDR
+                     , AA.ODER_DELY_DTPT_ADDR
                      , IFNULL(DD.PROD_CNT, 0) AS PROD_CNT
                      , IFNULL(DD.SPBK_DELY_DTC, 0) AS SPBK_DELY_DTC
                      , BB.SHOP_ID
@@ -194,6 +196,14 @@ export default async function handler(req, res) {
         `;
 
             const [rows2] = await conn.query(query, [shprId]);
+
+            // 배송지 = 주소 + 상세 주소(복호화, 'v1:' 만) — SQL CONCAT 대신 앱에서 합친다
+            for(const row of rows2) {
+
+                row.ODER_DELY_FULL_ADDR = concatAddr(row.TMP_ODER_DELY_ADDR, await readPrvc(row.TMP_ODER_DELY_DTPT_ADDR, shprId));
+                delete row.TMP_ODER_DELY_ADDR;
+                delete row.TMP_ODER_DELY_DTPT_ADDR;
+            }
 
             res.status(200).json(result({
                 isEntApv: true,

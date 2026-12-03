@@ -1,5 +1,6 @@
 import {getConnectPool, result} from "../db";
 import {getAuthShprId} from "../../../util/authUtil";
+import {decryptPrvc} from "../../../util/prvcCryptoUtil";
 import {assignSafeNo, checkSafeNoMapping, getKstYmd, logSafeNoMismatch, getSafeNoDays, hashRcvNo, isSafeNoConfigured, isValidRcvNo} from "../../../util/safeNoUtil";
 
 /**
@@ -51,7 +52,20 @@ export default async function handler(req, res) {
                 return;
             }
 
-            const rcvNo = String(oderRows[0].ODER_ACPP_CPHONE_NO || '').replace(/[^0-9]/g, '');
+            // 받는 사람 전화: 'v1:' 면 복호화(평문은 그대로). 세종 050 발급 요청에 보내기 직전에만 푼다
+            let acppCphoneNo;
+
+            try {
+
+                acppCphoneNo = await decryptPrvc(oderRows[0].ODER_ACPP_CPHONE_NO);
+            } catch (e) {
+
+                console.log('safeNo: 받는 사람 전화 복호화 실패 oderUserId=' + oderUserId, e?.message);
+                res.status(200).json(result('', '9999', '고객 연락처를 읽지 못했습니다.\n고객센터에 문의해 주세요.'));
+                return;
+            }
+
+            const rcvNo = String(acppCphoneNo || '').replace(/[^0-9]/g, '');
 
             if(!rcvNo) {
 

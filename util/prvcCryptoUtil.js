@@ -165,6 +165,45 @@ export async function readPrvc(value, shprId) {
 }
 
 /**
+ * 조회 결과 행들의 개인정보 컬럼을 그 자리에서 복호화한다 (readPrvc 규칙: 'v1:' 가 아니면 그대로, 실패하면 빈 값)
+ * @param rows
+ * @param cols 복호화할 컬럼명 배열 (행에 없는 컬럼은 건너뜀)
+ * @param shprId 로그용
+ * @returns {Promise<*>} rows
+ */
+export async function readPrvcRows(rows, cols, shprId) {
+
+    for(const row of (rows || [])) {
+
+        for(const col of cols) {
+
+            if(row && col in row) {
+
+                row[col] = await readPrvc(row[col], shprId);
+            }
+        }
+    }
+
+    return rows;
+}
+
+/**
+ * SQL CONCAT(a, ' ', b) 를 앱에서 대신한다 — 둘 중 하나라도 NULL 이면 NULL (MySQL CONCAT 과 같음)
+ * @param addr
+ * @param dtptAddr
+ * @returns {string|null}
+ */
+export function concatAddr(addr, dtptAddr) {
+
+    if(addr == null || dtptAddr == null) {
+
+        return null;
+    }
+
+    return addr + ' ' + dtptAddr;
+}
+
+/**
  * 계좌번호 마스킹 — 뒤 4자리만 보이고 앞은 '*' (4자리 이하는 그대로)
  * @param acno
  * @returns {string}

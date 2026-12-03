@@ -1,5 +1,6 @@
 import {getConnectPool, result} from "../../db";
 import {getCookie} from "cookies-next";
+import {concatAddr, readPrvcRows} from "../../../../util/prvcCryptoUtil";
 
 export default async function handler(req, res) {
 
@@ -41,7 +42,8 @@ export default async function handler(req, res) {
                      , DD.USER_ADDR_LAT
                      , DD.USER_ADDR_LOT
                      , DD.USER_NCNM
-                     , CONCAT(DD.USER_ADDR, ' ' , DD.USER_DTPT_ADDR) AS USER_FULL_ADDR
+                     , DD.USER_ADDR AS TMP_USER_ADDR
+                     , DD.USER_DTPT_ADDR AS TMP_USER_DTPT_ADDR
                      , fnGetCdNm(BB.SHOP_RRV_KD) AS SHOP_RRV_NM
                      , EE.ODER_USER_ID
                      , EE.ODER_ACPP_NM
@@ -102,6 +104,16 @@ export default async function handler(req, res) {
             `;
 
             const [rows] = await conn.query(query, [compOderUserId, shprId]);
+
+            // 개인정보 복호화('v1:' 만, 평문은 그대로) 후 주소 합치기 (SQL CONCAT 대신)
+            await readPrvcRows(rows, ['ODER_DELY_DTPT_ADDR', 'ODER_JOIN_ENTH_PW', 'TMP_USER_DTPT_ADDR'], shprId);
+
+            for(const row of rows) {
+
+                row.USER_FULL_ADDR = concatAddr(row.TMP_USER_ADDR, row.TMP_USER_DTPT_ADDR);
+                delete row.TMP_USER_ADDR;
+                delete row.TMP_USER_DTPT_ADDR;
+            }
 
             res.status(200).json(result(rows));
         } catch (e) {

@@ -1,5 +1,6 @@
 import {getConnectPool, result} from "../../db";
 import {getCookie} from "cookies-next";
+import {concatAddr, readPrvcRows} from "../../../../util/prvcCryptoUtil";
 
 export default async function handler(req, res) {
 
@@ -47,7 +48,6 @@ export default async function handler(req, res) {
                      , IFNULL(AA.ODER_BOX_NCN, 1) AS ODER_BOX_NCN
                      , AA.ODER_DELY_ADDR
                      , AA.ODER_DELY_DTPT_ADDR
-                     , CONCAT(AA.ODER_DELY_ADDR, ' ' , AA.ODER_DELY_DTPT_ADDR) AS USER_FULL_ADDR
                      , AA.ODER_DELY_ADDR_LAT
                      , AA.ODER_DELY_ADDR_LOT
                      , AA.ODER_DELY_SLCT_VAL
@@ -95,6 +95,14 @@ export default async function handler(req, res) {
             `;
 
             const [rows] = await conn.query(query, [ingOderUserId, shprId]);
+
+            // 개인정보 복호화('v1:' 만, 평문은 그대로) 후 주소 합치기 (SQL CONCAT 대신)
+            await readPrvcRows(rows, ['ODER_DELY_DTPT_ADDR', 'ODER_JOIN_ENTH_PW'], shprId);
+
+            for(const row of rows) {
+
+                row.USER_FULL_ADDR = concatAddr(row.ODER_DELY_ADDR, row.ODER_DELY_DTPT_ADDR);
+            }
 
             res.status(200).json(result(rows));
         } catch (e) {

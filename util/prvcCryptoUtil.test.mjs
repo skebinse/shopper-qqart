@@ -4,7 +4,7 @@
  */
 
 import assert from "assert";
-import {decryptPrvc, decryptWithKey, encryptWithKey, hmacAddr, hmacPhone, hmacWithKey, last4, maskAcno, normAddr, normPhone} from "./prvcCryptoUtil.js";
+import {concatAddr, decryptPrvc, decryptWithKey, encryptWithKey, hmacAddr, hmacPhone, hmacWithKey, last4, maskAcno, normAddr, normPhone, readPrvcRows} from "./prvcCryptoUtil.js";
 
 const key = Buffer.from('AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=', 'base64');
 
@@ -87,6 +87,15 @@ await assert.rejects(() => hmacPhone('010-1234-5678'), /PRVC_HMAC_KEY_V1 미설�
 await assert.rejects(() => hmacAddr('101동'), /PRVC_HMAC_KEY_V1 미설정/);
 assert.strictEqual(decryptWithKey(encryptWithKey('110123456789', key), key), '110123456789');
 assert.strictEqual(await decryptPrvc('평문값'), '평문값');
+
+// 3-5 읽기: 주소 합치기는 MySQL CONCAT 과 같이 NULL 이면 NULL, 평문 행은 그대로
+assert.strictEqual(concatAddr('서울 강남구 테헤란로 1', '101동 1203호'), '서울 강남구 테헤란로 1 101동 1203호');
+assert.strictEqual(concatAddr('서울', ''), '서울 ');
+assert.strictEqual(concatAddr('서울', null), null);
+assert.strictEqual(concatAddr(null, '101동'), null);
+const plainRows = [{ODER_DELY_DTPT_ADDR: '101동', ODER_JOIN_ENTH_PW: null, ETC: 'v1:그대로'}];
+await readPrvcRows(plainRows, ['ODER_DELY_DTPT_ADDR', 'ODER_JOIN_ENTH_PW', 'NO_COL'], 0);
+assert.deepStrictEqual(plainRows, [{ODER_DELY_DTPT_ADDR: '101동', ODER_JOIN_ENTH_PW: null, ETC: 'v1:그대로'}]);
 
 if(savedHmacEnv !== undefined) {
 

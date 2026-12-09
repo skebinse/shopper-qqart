@@ -63,6 +63,19 @@ export default async function handler(req, res) {
                 return;
             }
 
+            // 미배치 배송지: SP 가 CONCAT(주소, ' ', 상세 주소) 로 내려 상세 주소가 'v1:' 암호문이면 그대로 보인다
+            // 마지막 ' v1:' 뒤를 상세 주소 암호문으로 보고 복호화해서 다시 합친다 (base64 라 공백 없음). 없으면(평문 · NULL) 그대로
+            for(const row of data) {
+
+                const fullAddr = row?.ODER_DELY_FULL_ADDR;
+                const idx = typeof fullAddr === 'string' ? fullAddr.lastIndexOf(' v1:') : -1;
+
+                if(idx >= 0) {
+
+                    row.ODER_DELY_FULL_ADDR = concatAddr(fullAddr.substring(0, idx), await readPrvc(fullAddr.substring(idx + 1), shprId));
+                }
+            }
+
             // 앱 토큰 저장
             if(!!param.appToken && !isProxy) {
 

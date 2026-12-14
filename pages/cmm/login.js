@@ -91,7 +91,9 @@ export default function Login(props) {
                     }
 
                     cmm.util.setLs(cmm.Cont.LOGIN_INFO, res);
-                    router.push('/');
+
+                    // 관리자가 정한 비밀번호 → 새 비밀번호 설정 화면으로
+                    router.push(res.SHPR_MNGR_PW_CHG_YN === 'Y' ? '/cmm/pwChg' : '/');
                 }
             }
         });

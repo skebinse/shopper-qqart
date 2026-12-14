@@ -69,7 +69,7 @@ export default function Login(props) {
                                 } else {
 
                                     cmm.util.setLs(cmm.Cont.LOGIN_INFO, res);
-                                    router.push('/');
+                                    router.push(res.SHPR_MNGR_PW_CHG_YN === 'Y' ? '/cmm/pwChg' : '/');
 
                                 }
                             }

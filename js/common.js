@@ -104,6 +104,10 @@ const cmm = {
 
                             location.href = '/';
                         });
+                    } else if(res.resultCode === '7000') {
+
+                        // 관리자가 정한 비밀번호 → 새 비밀번호 설정 화면으로
+                        cmm.goPwChg();
                     } else {
 
                         if(!!_options.error) {
@@ -173,8 +177,24 @@ const cmm = {
 
                     cmm.loading(false);
                     location.href = '/cmm/login?p=dplcLogin';
+                } else if(res.data.result === 2) {
+
+                    // 관리자가 정한 비밀번호 → 새 비밀번호 설정 화면으로
+                    cmm.loading(false);
+                    cmm.goPwChg();
                 }
             });
+        }
+    },
+
+    /**
+     * 새 비밀번호 설정 화면으로 이동 (관리자가 등록·비밀번호 변경한 쇼퍼)
+     */
+    goPwChg: () => {
+
+        if(location.pathname !== '/cmm/pwChg') {
+
+            location.replace('/cmm/pwChg');
         }
     },
 

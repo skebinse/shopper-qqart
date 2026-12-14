@@ -64,7 +64,7 @@ export default function Login(props) {
                         }
 
                         cmm.util.setLs(cmm.Cont.LOGIN_INFO, res);
-                        goReplacePage('/');
+                        goReplacePage(res.SHPR_MNGR_PW_CHG_YN === 'Y' ? '/cmm/pwChg' : '/');
                     }
                 }
             });

@@ -55,6 +55,7 @@ export default async function handler(req, res) {
 
                 const [rows] = await conn.query(`
                     SELECT SHPR_DPLC_LOGIN_TKN
+                         , SHPR_MNGR_PW_CHG_YN
                       FROM T_SHPR_INFO
                      WHERE SHPR_ID = ?
                 `, [shprId]);
@@ -66,7 +67,8 @@ export default async function handler(req, res) {
 
                     if(rows[0].SHPR_DPLC_LOGIN_TKN === tknSh) {
 
-                        res.status(200).json(result({result: 1}));
+                        // 관리자가 정한 비밀번호를 아직 바꾸지 않음 → 새 비밀번호 설정 화면으로
+                        res.status(200).json(result({result: rows[0].SHPR_MNGR_PW_CHG_YN === 'Y' ? 2 : 1}));
                     } else {
 
                         res.status(200).json(result({result: 0}));

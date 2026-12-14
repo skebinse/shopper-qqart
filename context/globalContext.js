@@ -86,6 +86,16 @@ export function GlobalProvider({children}) {
         }
     }, []);
 
+    useEffect(() => {
+
+        // 관리자가 정한 비밀번호를 아직 바꾸지 않았으면 새 비밀번호 설정 화면 외에는 못 감 (서버도 dplcLogin·getAuthShprId 에서 막음)
+        if(notLoginList.indexOf(router.route) === -1 && router.route !== '/cmm/pwChg' && !cmm.isProxy() &&
+            cmm.getLoginInfo('SHPR_MNGR_PW_CHG_YN') === 'Y') {
+
+            router.replace('/cmm/pwChg');
+        }
+    }, [router.route]);
+
     /**
      * push 알림 확인 클릭
      */

@@ -60,7 +60,15 @@ export default async function handler(req, res) {
                         req, res, maxAge: 2592000, sameSite: 'strict', httpOnly: process.env.NEXT_PUBLIC_RUN_MODE !== 'local',  secure: process.env.NEXT_PUBLIC_RUN_MODE !== 'local'
                     });
 
+                    // 관리자 비밀번호 변경 여부 (관리자가 등록·비밀번호 변경한 쇼퍼는 'Y' → 새 비밀번호 설정 화면으로)
+                    const [pwRows] = await conn.query(`
+                        SELECT SHPR_MNGR_PW_CHG_YN
+                          FROM T_SHPR_INFO
+                         WHERE SHPR_ID = fnDecrypt(?, ?)
+                    `, [item.ENC_SHPR_ID, process.env.ENC_KEY]);
+
                     res.status(200).json(result({
+                        SHPR_MNGR_PW_CHG_YN: pwRows.length > 0 ? pwRows[0].SHPR_MNGR_PW_CHG_YN : 'N',
                         IS_LOGIN: item.IS_LOGIN,
                         SHPR_ADDR: item.SHPR_ADDR,
                         LOING_DT: item.LOING_DT,

@@ -117,22 +117,15 @@ export default function DelySchd() {
     /**
      * Date 객체와 스토어 ID 목록과 시간으로 서버에 일정 생성 요청
      */
-    const createSchedule = (date, area, timeSlots) => requestCreateSchedule(date, area, timeSlots, refreshSchedule);
+    const createSchedule = (date, area, timeSlots, isMod) => requestCreateSchedule(date, area, timeSlots, isMod, refreshSchedule);
 
     /**
      * 일정 생성 및 수정 화면에서 확인 버튼을 눌렀을 때에 저장되어 있는 Schedule 객체가 없으면 생성 요청, 있으면 수정 요청
      */
     const onSubmitSchedule = (area, timeSlots, schedule) => {
 
-        if (editingSchedule === undefined) {
-            createSchedule(editingDate, area, timeSlots);
-        } else {
-            requestDeleteSchedule(schedule.SHPR_SCHD_YMD, () => {
-
-                createSchedule(editingDate, area, timeSlots);
-            })
-            // updateSchedule(editingSchedule.SHPR_SCHD_ID, area, timeSlots);
-        }
+        // 수정은 서버에서 휴무 스토어 확인 후 기존 일정 삭제와 재등록을 한 번에 처리
+        createSchedule(editingDate, area, timeSlots, editingSchedule !== undefined);
 
         closeScheduleEditor();
     }

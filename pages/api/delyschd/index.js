@@ -1,5 +1,6 @@
 import { getConnectPool, result } from "../db";
 import {getAuthShprId} from "../../../util/authUtil";
+import {getHldyShopMsg, getHldyShopNms} from "../../../util/shopHldyUtil";
 
 export default async function handler(req, res) {
     await getConnectPool(async conn => {
@@ -39,11 +40,33 @@ export default async function handler(req, res) {
 }
 
 async function setSchedule(conn, req, res, shprId) {
-    const { date, area, schedule } = req.body;
+    // modYn: 'Y' 면 그 날의 기존 일정을 지우고 다시 등록 (수정)
+    const { date, area, schedule, modYn } = req.body;
 
     try {
 
+        const ymd = date.substring(0, 10);
+        const hldyShopNms = await getHldyShopNms(conn, ymd, area.split(','));
+
+        if(hldyShopNms.length > 0) {
+
+            res.status(200).json(result('', '1000', getHldyShopMsg(hldyShopNms)));
+            return;
+        }
+
         let query, rows;
+
+        await conn.beginTransaction();
+
+        if(modYn === 'Y') {
+
+            await conn.query(`
+                DELETE FROM T_SHPR_SCHD_MAG
+                 WHERE SHPR_SCHD_YMD = ?
+                   AND SHPR_ID = ?
+            `, [ymd, shprId]);
+        }
+
         // area 는 선택한 스토어 ID(SHOP_ID) 목록을 콤마로 연결한 문자열, 스토어 단위로 1행씩 등록
         for (const shopId of area.split(',')) {
 
@@ -72,8 +95,12 @@ async function setSchedule(conn, req, res, shprId) {
             [rows] = await conn.query(query, [shprId, date, shopId, schedule]);
         }
 
+        await conn.commit();
+
         res.status(200).json(result(rows.insertId));
     } catch (e) {
+
+        await conn.rollback();
         console.log(new Intl.DateTimeFormat( 'ko', { dateStyle: 'medium', timeStyle: 'medium'  } ).format(new Date()));
         console.log(e);
         res.status(500).json(result('', '9999', '오류가 발생했습니다.'));

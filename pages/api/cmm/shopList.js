@@ -1,4 +1,5 @@
 import {getConnectPool, result} from "../db";
+import {SHOP_HLDY_YN_SQL} from "../../../util/shopHldyUtil";
 
 export default async function handler(req, res) {
 
@@ -6,17 +7,20 @@ export default async function handler(req, res) {
 
         try {
 
+            // 일자(YYYY-MM-DD)를 받으면 그 날 휴무 여부(HLDY_YN)를 함께 조회
+            const ymd = req.body?.date;
             const query = `
-                SELECT SHOP_ID
-                     , SHOP_NM
-                  FROM T_SHOP_MAG
+                SELECT AA.SHOP_ID
+                     , AA.SHOP_NM
+                     , ${!!ymd ? SHOP_HLDY_YN_SQL : "'N'"} AS HLDY_YN
+                  FROM T_SHOP_MAG AA
                  WHERE SHOP_SHPR_EXPO_YN = 'Y'
                    AND SHOP_DEL_YN = 'N'
                    AND SHOP_EXPO_YN = 'Y'
               ORDER BY SHOP_NM
             `;
 
-            const [rows, fields] = await conn.query(query);
+            const [rows, fields] = await conn.query(query, !!ymd ? [ymd, ymd] : []);
 
             res.status(200).json(result(rows));
         } catch (e) {

@@ -26,11 +26,31 @@ export default function ScheduleEditor(props) {
     const [selectedTimeSlots, setSelectedTimeSlots] = useState([]);
 
     useEffect(() => {
-        // 스토어 목록 요청
-        requestGetShops(response => {
-            setShops(response.map(shop => ({ value: `${shop.SHOP_ID}`, label: shop.SHOP_NM })));
+        setShops([]);
+
+        if (!date) {
+            return;
+        }
+
+        // 응답 전에 다른 날짜를 열면 이전 날짜의 응답은 무시
+        let isCanceled = false;
+
+        // 선택한 날짜의 스토어 목록 요청 (휴무 스토어는 선택 불가)
+        requestGetShops(date, response => {
+            if (isCanceled) {
+                return;
+            }
+
+            setShops(response.map(shop => {
+                const isDisabled = shop.HLDY_YN === 'Y';
+                return { value: `${shop.SHOP_ID}`, label: `${shop.SHOP_NM}${isDisabled ? ' (휴무)' : ''}`, isDisabled };
+            }));
         });
-    }, []);
+
+        return () => {
+            isCanceled = true;
+        };
+    }, [date]);
 
     // 저장된 SHPR_SCHD_AREA 는 SHOP_ID 목록이므로, 스토어 목록에서 이름을 찾아 선택 값 복원
     // (스토어 목록 응답이 늦을 수 있으므로 shops 변경 시에도 다시 계산)
@@ -38,8 +58,11 @@ export default function ScheduleEditor(props) {
         setSelectedShops(!!schedule?.SHPR_SCHD_AREA
             ? `${schedule.SHPR_SCHD_AREA}`.split(',').map(shopId => shops.find(shop => shop.value === shopId) ?? {value: shopId, label: shopId})
             : '');
-        setSelectedTimeSlots(schedule?.SHPR_SCHD_HH.split(',') ?? []);
     }, [schedule, shops]);
+
+    useEffect(() => {
+        setSelectedTimeSlots(schedule?.SHPR_SCHD_HH.split(',') ?? []);
+    }, [schedule]);
 
 
     /**
@@ -69,6 +92,9 @@ export default function ScheduleEditor(props) {
 
         if (selectedShops.length === 0) {
             cmm.alert('스토어를 선택해 주세요.');
+        } else if (selectedShops.some(shop => shop.isDisabled)) {
+            // 휴무 등록 전에 저장한 일정을 수정하는 경우
+            cmm.alert('휴무일인 스토어가 있습니다.<br/>휴무 스토어를 빼고 저장해 주세요.');
         } else if (selectedTimeSlots.length === 0) {
             cmm.alert('시간을 선택해 주세요.');
         } else {

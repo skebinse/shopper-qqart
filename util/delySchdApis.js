@@ -1,7 +1,10 @@
 import cmm from "../js/common";
 import { format } from 'date-fns';
 
-export function requestCreateSchedule(date, shopIds, timeSlots, onSuccess) {
+/**
+ * 일정 등록 (isMod: true 면 그 날의 기존 일정을 지우고 다시 등록)
+ */
+export function requestCreateSchedule(date, shopIds, timeSlots, isMod, onSuccess) {
     cmm.ajax({
         url: '/api/delyschd',
         method: 'POST',
@@ -9,6 +12,7 @@ export function requestCreateSchedule(date, shopIds, timeSlots, onSuccess) {
             date: format(date, 'yyyy-MM-dd hh:mm:ss'),
             area: shopIds,
             schedule: timeSlots.join(','),
+            modYn: isMod ? 'Y' : 'N',
         },
         success: onSuccess,
     });
@@ -51,12 +55,15 @@ export function requestDeleteSchedule(scheduleId, onSuccess) {
 }
 
 /**
- * 일정 등록 시 선택 가능한 스토어(가맹점) 목록 조회
+ * 일정 등록 시 선택 가능한 스토어(가맹점) 목록 조회 (HLDY_YN: 그 날 휴무 여부)
  */
-export function requestGetShops(onSuccess) {
+export function requestGetShops(date, onSuccess) {
     cmm.ajax({
         url: '/api/cmm/shopList',
         method: 'POST',
+        data: {
+            date: format(date, 'yyyy-MM-dd'),
+        },
         success: onSuccess,
     });
 }

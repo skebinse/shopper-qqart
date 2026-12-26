@@ -1,5 +1,6 @@
 import { getConnectPool, result } from "../db";
 import {getAuthShprId} from "../../../util/authUtil";
+import {getHldyShopMsg, getHldyShopNms} from "../../../util/shopHldyUtil";
 
 export default async function handler(req, res) {
     await getConnectPool(async conn => {
@@ -71,6 +72,25 @@ async function setSchedule(conn, req, res, shprId) {
     const { query: { id }, body: { area, schedule } } = req;
 
     try {
+
+        const [schdRows] = await conn.query(`
+            SELECT DATE_FORMAT(SHPR_SCHD_YMD, '%Y-%m-%d') AS SHPR_SCHD_YMD
+              FROM T_SHPR_SCHD_MAG
+             WHERE SHPR_SCHD_ID = ?
+               AND SHPR_ID = ?
+        `, [id, shprId]);
+
+        if(schdRows.length > 0) {
+
+            const hldyShopNms = await getHldyShopNms(conn, schdRows[0].SHPR_SCHD_YMD, area.split(','));
+
+            if(hldyShopNms.length > 0) {
+
+                res.status(200).json(result('', '1000', getHldyShopMsg(hldyShopNms)));
+                return;
+            }
+        }
+
         const query =`
             UPDATE T_SHPR_SCHD_MAG
                 SET SHPR_SCHD_AREA = ?,
